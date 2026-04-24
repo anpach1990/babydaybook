@@ -1,0 +1,108 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum FeedingType {
+  breast
+  bottle
+  mixed
+}
+
+enum NappyType {
+  wet
+  dirty
+  mixed
+}
+
+enum ReminderType {
+  vaccine
+  checkup
+  custom
+}
+
+model Baby {
+  id          String       @id @default(cuid())
+  name        String
+  dateOfBirth DateTime
+  feedingType FeedingType
+  notes       String?
+
+  feeds       FeedEvent[]
+  sleeps      SleepEvent[]
+  nappies     NappyEvent[]
+  growth      GrowthEvent[]
+  reminders   Reminder[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model FeedEvent {
+  id        String   @id @default(cuid())
+  babyId    String
+  baby      Baby     @relation(fields: [babyId], references: [id], onDelete: Cascade)
+
+  time      DateTime
+  amountMl  Int?
+  side      String?
+  notes     String?
+
+  createdAt DateTime @default(now())
+}
+
+model SleepEvent {
+  id        String   @id @default(cuid())
+  babyId    String
+  baby      Baby     @relation(fields: [babyId], references: [id], onDelete: Cascade)
+
+  startTime DateTime
+  endTime   DateTime?
+  notes     String?
+
+  createdAt DateTime @default(now())
+}
+
+model NappyEvent {
+  id        String    @id @default(cuid())
+  babyId    String
+  baby      Baby      @relation(fields: [babyId], references: [id], onDelete: Cascade)
+
+  time      DateTime
+  type      NappyType
+  notes     String?
+
+  createdAt DateTime @default(now())
+}
+
+model GrowthEvent {
+  id        String   @id @default(cuid())
+  babyId    String
+  baby      Baby     @relation(fields: [babyId], references: [id], onDelete: Cascade)
+
+  date      DateTime
+  weightKg  Float?
+  lengthCm  Float?
+  headCm    Float?
+  notes     String?
+
+  createdAt DateTime @default(now())
+}
+
+model Reminder {
+  id        String       @id @default(cuid())
+  babyId    String
+  baby      Baby         @relation(fields: [babyId], references: [id], onDelete: Cascade)
+
+  type      ReminderType
+  title     String
+  dueDate   DateTime
+  notes     String?
+  completed Boolean      @default(false)
+
+  createdAt DateTime @default(now())
+}
