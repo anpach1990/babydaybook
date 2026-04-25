@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --font-body: "Avenir Next", "Suisse Intl", "Nunito", "Segoe UI", sans-serif;
+  --font-heading: "Iowan Old Style", "Cormorant Garamond", "Palatino Linotype", serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-body);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(231, 192, 165, 0.3), transparent 34%),
+    radial-gradient(circle at 100% 8%, rgba(217, 163, 154, 0.26), transparent 30%),
+    radial-gradient(circle at 74% 42%, rgba(171, 186, 163, 0.12), transparent 28%),
+    radial-gradient(circle at 50% 100%, rgba(201, 217, 223, 0.18), transparent 26%),
+    linear-gradient(180deg, #fbf7f1 0%, #f5eee5 100%);
+  color: #352f2c;
+  letter-spacing: -0.01em;
+}
+
+a,
+button,
+input,
+textarea,
+select {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px rgba(255, 253, 249, 0.9),
+    0 0 0 4px rgba(217, 163, 154, 0.55);
+}
+
+input,
+textarea,
+select {
+  color: #352f2c;
+  appearance: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(53, 47, 44, 0.45);
+}
+
+input,
+textarea,
+select {
+  background: rgba(255, 252, 248, 0.96);
+}
+
+textarea {
+  resize: vertical;
+}
+
+::selection {
+  background: rgba(217, 163, 154, 0.25);
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fade-in-up 0.45s ease-out both;
+}
+
+.glass-panel {
+  background: rgba(255, 253, 249, 0.76);
+  backdrop-filter: blur(18px);
+}
+
+.warm-panel {
+  background:
+    linear-gradient(180deg, rgba(255, 251, 246, 0.96) 0%, rgba(250, 243, 235, 0.95) 100%);
+}
