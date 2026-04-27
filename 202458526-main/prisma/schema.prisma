@@ -1,0 +1,452 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CaregiverRole {
+  parent
+  caregiver
+  viewer
+}
+
+enum LogType {
+  feeding
+  diaper
+  sleep
+  temperature
+  observation
+  medication
+}
+
+enum FeedingMethod {
+  breast
+  bottle
+  formula
+  solids
+}
+
+enum DiaperKind {
+  wet
+  dirty
+  both
+}
+
+enum EmotionalMomentVisibility {
+  PRIVATE
+  FAMILY
+}
+
+enum EmotionalMomentAttachmentType {
+  PHOTO
+  AUDIO
+  FILE
+}
+
+enum SubscriptionPlan {
+  FREE
+  PLUS_MONTHLY
+  PLUS_ANNUAL
+}
+
+enum SubscriptionStatus {
+  free
+  trialing
+  active
+  past_due
+  canceled
+  unpaid
+  incomplete
+}
+
+model User {
+  id                  String                @id @default(cuid())
+  name                String?
+  email               String                @unique
+  passwordHash        String?
+  stripeCustomerId    String?
+  stripeSubscriptionId String?
+  stripePriceId       String?
+  subscriptionPlan    SubscriptionPlan      @default(FREE)
+  subscriptionStatus  SubscriptionStatus    @default(free)
+  trialEndsAt         DateTime?
+  currentPeriodEndsAt DateTime?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  memberships         CaregiverMembership[]
+  invites             CaregiverInvite[]     @relation("InviteRecipient")
+  createdLogs         BabyLog[]             @relation("LogCreator")
+  createdShifts       CaregiverShift[]      @relation("ShiftCreator")
+  createdPlans        NightCarePlan[]       @relation("PlanCreator")
+  createdTakeovers    TakeoverRequest[]     @relation("TakeoverCreator")
+  createdQuestions    PediatricianQuestion[]
+  createdDrafts       DoctorMessageDraft[]
+  supportMemberships  SupportCircleMember[]
+  partnerCheckIns     PartnerCheckIn[]
+}
+
+model Family {
+  id                  String                @id @default(cuid())
+  name                String
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  babies              Baby[]
+  memberships         CaregiverMembership[]
+  invites             CaregiverInvite[]
+  shifts              CaregiverShift[]
+  nightCarePlans      NightCarePlan[]
+  handoffSummaries    HandoffSummary[]
+  takeoverRequests    TakeoverRequest[]
+  recaps              WhileYouSleptRecap[]
+  invisibleWorkTasks  InvisibleWorkTask[]
+  visitQuestions      PediatricianQuestion[]
+  doctorDrafts        DoctorMessageDraft[]
+  exportedSummaries   ExportedVisitSummary[]
+  checklistItems      NewbornChecklistItem[]
+  adminDocuments      BabyAdminDocument[]
+  supportMembers      SupportCircleMember[]
+  supportTasks        SupportTask[]
+  partnerCheckIns     PartnerCheckIn[]
+  emotionalMoments    EmotionalMoment[]
+}
+
+model Baby {
+  id                  String                @id @default(cuid())
+  familyId            String
+  name                String
+  dateOfBirth         DateTime
+  pediatricianName    String?
+  pediatricianContact String?
+  emergencyContacts   Json?
+  insuranceNotes      String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  family              Family                @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  logs                BabyLog[]
+  emotionalMoments    EmotionalMoment[]
+}
+
+model CaregiverMembership {
+  id          String        @id @default(cuid())
+  familyId    String
+  userId      String
+  role        CaregiverRole
+  displayName String
+  createdAt   DateTime      @default(now())
+  family       Family       @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([familyId, userId])
+}
+
+model CaregiverInvite {
+  id          String        @id @default(cuid())
+  familyId    String
+  email       String
+  role        CaregiverRole
+  status      String        @default("pending")
+  invitedById String?
+  invitedAt   DateTime      @default(now())
+  family      Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  invitedBy   User?         @relation("InviteRecipient", fields: [invitedById], references: [id])
+}
+
+model BabyLog {
+  id               String           @id @default(cuid())
+  babyId           String
+  createdById      String
+  type             LogType
+  loggedAt         DateTime
+  note             String?
+  quickPreset      String?
+  metadata         Json?
+  createdAt        DateTime         @default(now())
+  baby             Baby             @relation(fields: [babyId], references: [id], onDelete: Cascade)
+  createdBy        User             @relation("LogCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  feeding          FeedingLog?
+  diaper           DiaperLog?
+  sleep            SleepLog?
+  temperature      TemperatureLog?
+  observation      ObservationLog?
+  medication       MedicationLog?
+}
+
+model FeedingLog {
+  id         String         @id @default(cuid())
+  babyLogId  String         @unique
+  method     FeedingMethod
+  amount     Float?
+  unit       String?
+  side       String?
+  notes      String?
+  babyLog    BabyLog        @relation(fields: [babyLogId], references: [id], onDelete: Cascade)
+}
+
+model DiaperLog {
+  id         String         @id @default(cuid())
+  babyLogId  String         @unique
+  kind       DiaperKind
+  color      String?
+  notes      String?
+  babyLog    BabyLog        @relation(fields: [babyLogId], references: [id], onDelete: Cascade)
+}
+
+model SleepLog {
+  id          String         @id @default(cuid())
+  babyLogId   String         @unique
+  startTime   DateTime
+  endTime     DateTime?
+  durationMin Int?
+  babyLog     BabyLog        @relation(fields: [babyLogId], references: [id], onDelete: Cascade)
+}
+
+model TemperatureLog {
+  id         String         @id @default(cuid())
+  babyLogId  String         @unique
+  value      Float
+  unit       String
+  notes      String?
+  babyLog    BabyLog        @relation(fields: [babyLogId], references: [id], onDelete: Cascade)
+}
+
+model ObservationLog {
+  id         String         @id @default(cuid())
+  babyLogId  String         @unique
+  category   String
+  severity   Int?
+  text       String
+  babyLog    BabyLog        @relation(fields: [babyLogId], references: [id], onDelete: Cascade)
+}
+
+model MedicationLog {
+  id         String         @id @default(cuid())
+  babyLogId  String         @unique
+  name       String
+  notes      String?
+  babyLog    BabyLog        @relation(fields: [babyLogId], references: [id], onDelete: Cascade)
+}
+
+model CaregiverShift {
+  id             String    @id @default(cuid())
+  familyId       String
+  caregiverId    String
+  startTime      DateTime
+  endTime        DateTime
+  notes          String?
+  repeatPattern  String?
+  wakeRules      String?
+  createdById    String
+  createdAt      DateTime  @default(now())
+  family         Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdBy      User      @relation("ShiftCreator", fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model NightCarePlan {
+  id                 String    @id @default(cuid())
+  familyId           String
+  createdById        String
+  firstShiftUserId   String?
+  secondShiftUserId  String?
+  shiftNotes         String?
+  bottleNotes        String?
+  soothingNotes      String?
+  recoveryNotes      String?
+  sleepBlocks        String?
+  doNotWakeUnless    String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  family             Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdBy          User      @relation("PlanCreator", fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model HandoffSummary {
+  id          String    @id @default(cuid())
+  familyId    String
+  summary     String
+  sinceAt     DateTime
+  createdAt   DateTime  @default(now())
+  family      Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model TakeoverRequest {
+  id          String    @id @default(cuid())
+  familyId    String
+  createdById String
+  reasonTag   String?
+  summary     String
+  requestedAt DateTime  @default(now())
+  resolvedAt  DateTime?
+  family      Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("TakeoverCreator", fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model WhileYouSleptRecap {
+  id          String    @id @default(cuid())
+  familyId    String
+  title       String
+  summary     String
+  startAt     DateTime
+  endAt       DateTime
+  createdAt   DateTime  @default(now())
+  family      Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model QuickNotePreset {
+  id          String    @id @default(cuid())
+  label       String    @unique
+  createdAt   DateTime  @default(now())
+}
+
+model CaregiverWorkloadStats {
+  id          String    @id @default(cuid())
+  caregiverId String
+  periodStart DateTime
+  periodEnd   DateTime
+  payload     Json
+}
+
+model InvisibleWorkTask {
+  id                String    @id @default(cuid())
+  familyId          String
+  title             String
+  ownerId           String?
+  dueDate           DateTime?
+  repeatSchedule    String?
+  completedAt       DateTime?
+  category          String
+  createdAt         DateTime  @default(now())
+  family            Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model PediatricianQuestion {
+  id          String    @id @default(cuid())
+  familyId    String
+  createdById String
+  question    String
+  sourceNote  String?
+  createdAt   DateTime  @default(now())
+  family      Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model DoctorMessageDraft {
+  id          String    @id @default(cuid())
+  familyId    String
+  createdById String
+  title       String
+  body        String
+  createdAt   DateTime  @default(now())
+  family      Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model ExportedVisitSummary {
+  id          String    @id @default(cuid())
+  familyId    String
+  title       String
+  body        String
+  createdAt   DateTime  @default(now())
+  family      Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model NewbornChecklistItem {
+  id          String    @id @default(cuid())
+  familyId    String
+  label       String
+  completed   Boolean   @default(false)
+  notes       String?
+  createdAt   DateTime  @default(now())
+  family      Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model BabyAdminDocument {
+  id             String    @id @default(cuid())
+  familyId       String
+  title          String
+  documentType   String
+  tags           String[]
+  notes          String?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+  family         Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model SupportCircleMember {
+  id            String    @id @default(cuid())
+  familyId      String
+  name          String
+  email         String?
+  relationship  String
+  canViewHealth Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  family        Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model SupportTask {
+  id           String    @id @default(cuid())
+  familyId     String
+  title        String
+  assignedToId String?
+  status       String    @default("open")
+  visibility   String    @default("minimal")
+  createdAt    DateTime  @default(now())
+  family       Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model PartnerCheckIn {
+  id          String    @id @default(cuid())
+  familyId    String
+  createdById String
+  sleepBlock  String?
+  needRelief  String?
+  tomorrow    String?
+  unfairNote  String?
+  appreciation String?
+  tonightPlan String?
+  createdAt   DateTime  @default(now())
+  family      Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model EmotionalMoment {
+  id               String                      @id @default(cuid())
+  familyId         String
+  babyId           String
+  caregiverId      String
+  title            String
+  body             String
+  momentType       String
+  occurredAt       DateTime
+  visibility       EmotionalMomentVisibility
+  includeInExport  Boolean                     @default(true)
+  linkedLogId      String?
+  linkedShiftId    String?
+  isFavorite       Boolean                     @default(false)
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+  family           Family                      @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  baby             Baby                        @relation(fields: [babyId], references: [id], onDelete: Cascade)
+  attachments      EmotionalMomentAttachment[]
+  tags             EmotionalMomentTag[]
+}
+
+model EmotionalMomentTag {
+  id                String           @id @default(cuid())
+  emotionalMomentId String
+  value             String
+  createdAt         DateTime         @default(now())
+  emotionalMoment   EmotionalMoment  @relation(fields: [emotionalMomentId], references: [id], onDelete: Cascade)
+}
+
+model EmotionalMomentAttachment {
+  id                String                         @id @default(cuid())
+  emotionalMomentId String
+  type              EmotionalMomentAttachmentType
+  url               String
+  filename          String?
+  createdAt         DateTime                       @default(now())
+  emotionalMoment   EmotionalMoment                @relation(fields: [emotionalMomentId], references: [id], onDelete: Cascade)
+}

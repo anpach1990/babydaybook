@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import { AUTH_COOKIE_KEY, AUTH_STORAGE_KEY, AuthUser, getDemoUserId } from "@/lib/auth";
+import { AUTH_COOKIE_KEY, AUTH_STORAGE_KEY, AuthUser, buildDemoAuthUser } from "@/lib/auth";
+import { AppSubscription, DEFAULT_SUBSCRIPTION } from "@/lib/subscription";
 
 type AuthContextValue = {
   mounted: boolean;
@@ -9,6 +10,7 @@ type AuthContextValue = {
   isSignedIn: boolean;
   login: (input: { email: string; password: string }) => void;
   signup: (input: { email: string; password: string; name?: string }) => void;
+  updateSubscription: (subscription: Partial<AppSubscription>) => void;
   signOut: () => void;
 };
 
@@ -37,7 +39,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!stored) return;
 
     try {
-      setUser(JSON.parse(stored) as AuthUser);
+      const parsed = JSON.parse(stored) as Partial<AuthUser>;
+      setUser({
+        id: parsed.id || "demo-unknown",
+        email: parsed.email || "",
+        name: parsed.name || "Parent",
+        createdAt: parsed.createdAt || new Date().toISOString(),
+        subscription: {
+          ...DEFAULT_SUBSCRIPTION,
+          ...(parsed.subscription || {})
+        }
+      });
     } catch {
       setUser(null);
     }
@@ -49,24 +61,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isSignedIn: !!user,
       login: ({ email }) => {
-        const nextUser = {
-          id: getDemoUserId(email),
-          email: email.trim().toLowerCase(),
-          name: email.split("@")[0],
-          createdAt: new Date().toISOString()
-        };
+        const nextUser = buildDemoAuthUser({ email });
         setUser(nextUser);
         persistUser(nextUser);
       },
       signup: ({ email, name }) => {
-        const nextUser = {
-          id: getDemoUserId(email),
-          email: email.trim().toLowerCase(),
-          name: name?.trim() || email.split("@")[0],
-          createdAt: new Date().toISOString()
-        };
+        const nextUser = buildDemoAuthUser({ email, name });
         setUser(nextUser);
         persistUser(nextUser);
+      },
+      updateSubscription: (subscription) => {
+        setUser((current) => {
+          if (!current) return current;
+          const nextUser = {
+            ...current,
+            subscription: {
+              ...current.subscription,
+              ...subscription
+            }
+          };
+          persistUser(nextUser);
+          return nextUser;
+        });
       },
       signOut: () => {
         setUser(null);

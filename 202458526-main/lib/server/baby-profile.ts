@@ -12,9 +12,11 @@ export async function getDisplayBabyProfile() {
 
   // TODO(real-auth): replace cookie lookups with a server-side query that scopes the baby profile
   // by the authenticated session user id. Never trust a user id supplied from the client.
+  // TODO(real-auth): if DATABASE_URL or another database connection is missing during build,
+  // continue using this safe private-beta fallback instead of attempting any Prisma/database read.
 
   return {
     ...babyProfile,
-    name: savedName
+    name: savedName || "Baby"
   };
 }

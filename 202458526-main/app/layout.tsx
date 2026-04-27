@@ -5,8 +5,9 @@ import { AppShell } from "@/components/layout/app-shell";
 import { getDisplayBabyProfile } from "@/lib/server/baby-profile";
 
 export const metadata: Metadata = {
-  title: "Baby Daybook",
-  description: "A gentle daily guide for new parents"
+  title: "BabyBrief",
+  description:
+    "A couple-focused newborn operations system for shared night care, handoffs, invisible work, support requests, baby admin, and pediatrician prep."
 };
 
 export default async function RootLayout({

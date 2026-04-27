@@ -1,260 +1,180 @@
-import Link from "next/link";
-import { PagePhotoCard } from "@/components/ui/page-photo-card";
-import { MonthlyPhotoAlbum } from "@/components/time-capsule/monthly-photo-album";
-import { CopyTextButton } from "@/components/ui/copy-text-button";
-import { Badge } from "@/components/ui/badge";
+import { PageHero } from "@/components/babybrief/page-hero";
+import { MedicalSafetyNotice } from "@/components/babybrief/medical-safety-notice";
+import { StatPill } from "@/components/babybrief/stat-pill";
 import { Card } from "@/components/ui/card";
-import { PremiumFeatureLink } from "@/components/ui/premium-feature-link";
-import { SectionHeading } from "@/components/ui/section-heading";
-import {
-  getBabyAgeLabel,
-  getFamilyHandoff,
-  getLittleThingsMemoryMap,
-  getRoutineSnapshot,
-  getRoutineTrackingNote,
-  getTodayStory,
-  getTodaySoFar,
-  getWeeklyKeepsake
-} from "@/lib/recommendations";
-import { getBabyDisplayName } from "@/lib/baby-name";
+import { ButtonLink } from "@/components/ui/button";
+import { demoBaby, demoCaregivers, demoLogs, demoNightCarePlan, demoTakeoverRequests } from "@/lib/babybrief/demo-data";
+import { HOMEPAGE_ACTIONS_TITLE, HOMEPAGE_PRIMARY_ACTIONS } from "@/lib/babybrief/logging";
+import { buildNightCarePlanDisplay, generateHandoffSummary } from "@/lib/babybrief/summaries";
+import { countLogsOfType, formatShortTime, getLastLogOfType } from "@/lib/babybrief/selectors";
 import { pageImages } from "@/lib/page-images";
-import { getDisplayBabyProfile } from "@/lib/server/baby-profile";
 
-export default async function HomePage() {
-  const babyProfile = await getDisplayBabyProfile();
-  const babyName = babyProfile.name;
-  const snapshot = getRoutineSnapshot();
-  const today = getTodaySoFar();
-  const story = getTodayStory(babyName);
-  const memoryMap = getLittleThingsMemoryMap().slice(0, 6);
-  const handoff = getFamilyHandoff(babyName);
-  const keepsake = getWeeklyKeepsake(babyName);
+export default function HomePage() {
+  const lastFeed = getLastLogOfType(demoLogs, "feeding");
+  const lastDiaper = getLastLogOfType(demoLogs, "diaper");
+  const lastSleep = getLastLogOfType(demoLogs, "sleep");
+  const handoff = generateHandoffSummary(demoLogs, demoCaregivers, "2026-04-27T22:00:00.000Z", demoTakeoverRequests);
+  const plan = buildNightCarePlanDisplay(demoNightCarePlan, demoCaregivers);
 
   return (
-    <div className="space-y-7 fade-in-up sm:space-y-8">
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-paper/94 px-5 py-6 shadow-card sm:px-7 sm:py-8">
-        <div className="absolute inset-y-0 right-0 hidden w-[45%] bg-gradient-to-l from-rose/10 via-peach/8 to-transparent lg:block" />
-        <div className="absolute -left-16 top-0 h-44 w-44 rounded-full bg-peach/24 blur-3xl" />
-        <div className="absolute -right-10 top-10 h-40 w-40 rounded-full bg-rose/16 blur-3xl" />
-        <div className="absolute bottom-0 left-1/3 h-20 w-40 rounded-full bg-shell/85 blur-2xl" />
-
-        <div className="relative grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="space-y-6">
-            <Badge label="Baby Time Capsule" tone="soft" />
-            <SectionHeading
-              eyebrow="Private time capsule"
-              title="Not just what you tracked. What you’ll want to remember."
-              description="Baby Daybook helps you log care, capture tiny memories, and build a private time capsule of your baby’s first year."
-            />
-
-            <div className="space-y-3">
-              <p className="text-sm leading-7 text-ink/68">
-                Built for low-energy days and sweet family handoffs, with room for both routine and personality.
-              </p>
-              <p className="max-w-xl text-sm leading-7 text-ink/58">
-                Track care. Capture personality. Remember the little things.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex justify-center lg:justify-end">
-            <PagePhotoCard {...pageImages.home} priority className="w-full max-w-[19rem]" />
-          </div>
-        </div>
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <Card title="Routine Snapshot" subtitle="A quick private view of the day so far">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-[1.35rem] bg-gradient-to-br from-shell to-peach/18 p-4">
-              <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Last feed logged</p>
-              <p className="mt-2 text-sm font-semibold leading-6 text-ink">{snapshot.lastFeed}</p>
-            </div>
-            <div className="rounded-[1.35rem] bg-gradient-to-br from-shell to-rose/14 p-4">
-              <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Last nap logged</p>
-              <p className="mt-2 text-sm font-semibold leading-6 text-ink">{snapshot.lastNap}</p>
-            </div>
-            <div className="rounded-[1.35rem] bg-gradient-to-br from-shell to-sage/14 p-4">
-              <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Last diaper logged</p>
-              <p className="mt-2 text-sm font-semibold leading-6 text-ink">{snapshot.lastDiaper}</p>
-            </div>
-            <div className="rounded-[1.35rem] bg-gradient-to-br from-shell to-linen p-4">
-              <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Upcoming reminders</p>
-              <p className="mt-2 text-sm font-semibold leading-6 text-ink">
-                {snapshot.upcomingReminders[0] ?? "No reminders created yet"}
-              </p>
-            </div>
-          </div>
-          <p className="mt-4 text-sm leading-7 text-ink/66">No recommendation is being made.</p>
-        </Card>
-
-        <Card title="Today’s Story" subtitle="A warm summary based only on what has been logged">
-          <p className="text-base leading-7 text-ink/86">{story}</p>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-[1.2rem] bg-shell/70 px-4 py-3">
-              <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Today’s entries</p>
-              <p className="mt-2 text-2xl font-semibold text-ink">
-                {today.feedsToday + today.napsToday + today.diapersToday}
-              </p>
-            </div>
-            <div className="rounded-[1.2rem] bg-shell/70 px-4 py-3">
-              <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Sweet notes</p>
-              <p className="mt-2 text-2xl font-semibold text-ink">{today.memoryNotesToday + today.parentNotesToday}</p>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      <Card
-        title="Free tracker. Premium memories."
-        subtitle="A simple overview of how Baby Daybook grows with your family"
-        right={
-          <Link
-            href="/pricing"
-            className="inline-flex rounded-full border border-border bg-paper px-4 py-2.5 text-sm font-semibold text-ink shadow-soft"
-          >
-            View pricing
-          </Link>
+    <div className="space-y-6 fade-in-up">
+      <PageHero
+        eyebrow="BabyBrief private beta"
+        title="Track what happened. Share the night. Prep for the pediatrician."
+        description="BabyBrief is a full couple-focused newborn operations system that helps first-time parents coordinate night care, hand off responsibilities, share invisible work, request relief, organize baby admin, ask for support, and prepare clear pediatrician conversations."
+        image={pageImages.home}
+        priority
+        cta={{ href: "/track", label: "Track now" }}
+        secondary={
+          <>
+            <ButtonLink href="/night" variant="secondary">
+              Open night mode
+            </ButtonLink>
+            <ButtonLink href="/onboarding" variant="secondary">
+              Start setup
+            </ButtonLink>
+          </>
         }
-      >
-        <p className="text-sm leading-7 text-ink/78">
-          Use Baby Daybook for simple daily tracking. Premium will unlock the private time capsule, monthly photos,
-          letters, and yearbook features.
-        </p>
-      </Card>
+      />
 
-      <div className="grid gap-4 lg:grid-cols-[1.04fr_0.96fr]">
-      <Card
-        title="Baby Time Capsule"
-        subtitle="A preview of the memory spaces waiting inside the first year"
-        right={
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/pricing"
-              className="inline-flex rounded-full border border-border bg-shell/90 px-4 py-2.5 text-sm font-semibold text-ink shadow-soft"
-            >
-              View Premium pricing
-            </Link>
-            <Link
-              href="/memories"
-              className="inline-flex rounded-full border border-border bg-paper px-4 py-2.5 text-sm font-semibold text-ink shadow-soft"
-            >
-              Open Time Capsule
-            </Link>
-          </div>
-        }
-      >
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {[
-              { href: "/memories", title: "Voice memories" },
-              { href: "/dictionary", title: "Baby’s Little Dictionary" },
-              { href: "/traditions", title: "Tiny Traditions" },
-              { href: "/letters", title: "Time Capsule Letters" },
-              { href: "/monthly-photos", title: "Monthly Photos" },
-              { href: "/yearbook", title: "Monthly Yearbook" }
-            ].map((item) => (
-              <PremiumFeatureLink
-                key={item.title}
-                href={item.href}
-                className="rounded-[1.45rem] border border-border/70 bg-paper px-4 py-4 shadow-soft"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-ink">{item.title}</p>
-                  <Badge label="Premium" tone="outline" />
-                </div>
-                <p className="mt-2 text-sm leading-7 text-ink/72">A private keepsake space inside your baby&apos;s first-year story.</p>
-              </PremiumFeatureLink>
-            ))}
-          </div>
-        </Card>
-
-        <Card title="This month’s photo memories" subtitle="A warm preview of your month-by-month album">
-          <MonthlyPhotoAlbum compact previewMonth="Month 5" />
-        </Card>
-      </div>
-
-      <Card
-        title="Little Things Memory Map"
-        subtitle="A private place for personality, comfort, and the lovely little details"
-        right={
-          <PremiumFeatureLink
-            href="/memory-map"
-            className="inline-flex rounded-full border border-border bg-paper px-4 py-2.5 text-sm font-semibold text-ink shadow-soft"
-          >
-            Open Memory Map
-          </PremiumFeatureLink>
-        }
-      >
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {memoryMap.map((section) => (
-            <div key={section.title} className="rounded-[1.45rem] border border-border/70 bg-paper px-4 py-4 shadow-soft">
-              <p className="text-sm font-semibold text-ink">{section.title}</p>
-              <p className="mt-2 text-sm leading-7 text-ink/72">{section.notes[0] ?? "Add a memory when something little feels worth keeping."}</p>
-            </div>
+      <Card title="Built for 3 AM, when nobody remembers the last feed." subtitle="The fastest way back to the one thing you need right now.">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {HOMEPAGE_PRIMARY_ACTIONS.map((action, index) => (
+            <ButtonLink key={action.href} href={action.href} variant={index === 0 ? "primary" : "secondary"} className="min-h-[64px] rounded-[1.45rem] px-4 text-center text-sm">
+              {action.label}
+            </ButtonLink>
           ))}
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[1.08fr_0.92fr]">
-        <Card title="Family Handoff" subtitle="A warm summary for partner, nanny, grandparent, or caregiver">
-          <p className="text-sm leading-7 text-ink/82">{handoff.summary}</p>
-          <div className="mt-4 space-y-2">
-            {handoff.lines.map((line) => (
-              <p key={line} className="rounded-[1.25rem] bg-shell/68 px-4 py-3 text-sm leading-7 text-ink/80">
-                {line}
-              </p>
-            ))}
-          </div>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <CopyTextButton text={handoff.copyText} label="Copy handoff" />
-          </div>
-        </Card>
-
-        <Card title="Weekly Keepsake" subtitle="A beautiful weekly memory summary">
-          <p className="text-sm leading-7 text-ink/82">{keepsake.summary}</p>
-          <p className="mt-4 rounded-[1.25rem] bg-rose/10 px-4 py-3 text-sm leading-7 text-ink/80">
-            Favorite memory: {keepsake.favoriteMemory}
-          </p>
-          <p className="mt-3 rounded-[1.25rem] bg-shell/68 px-4 py-3 text-sm leading-7 text-ink/80">
-            Parent note: {keepsake.parentNote}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <CopyTextButton text={keepsake.summary} label="Copy keepsake" />
-            <span className="inline-flex rounded-full border border-border bg-paper px-4 py-2.5 text-sm font-semibold text-ink/68">
-              Save keepsake coming soon
-            </span>
-          </div>
-        </Card>
+      <div className="grid gap-4 md:grid-cols-4">
+        <StatPill label="Feeds logged" value={countLogsOfType(demoLogs, "feeding")} />
+        <StatPill label="Last feed" value={formatShortTime(lastFeed?.loggedAt)} />
+        <StatPill label="Last diaper" value={formatShortTime(lastDiaper?.loggedAt)} />
+        <StatPill label="Last sleep end" value={formatShortTime(lastSleep?.endAt)} />
       </div>
 
-      <Card title="Quick log" subtitle="Fast ways to capture care, notes, and memories">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-7">
-          <Link href="/feeding" className="rounded-[1.45rem] border border-border bg-paper px-4 py-4 text-sm font-semibold text-ink shadow-soft hover:bg-shell/60">
-            Feed
-          </Link>
-          <Link href="/sleep" className="rounded-[1.45rem] border border-border bg-paper px-4 py-4 text-sm font-semibold text-ink shadow-soft hover:bg-shell/60">
-            Nap
-          </Link>
-          <Link href="/diaper" className="rounded-[1.45rem] border border-border bg-paper px-4 py-4 text-sm font-semibold text-ink shadow-soft hover:bg-shell/60">
-            Diaper
-          </Link>
-          <Link href="/track#parent-note" className="rounded-[1.45rem] border border-border bg-paper px-4 py-4 text-sm font-semibold text-ink shadow-soft hover:bg-shell/60">
-            Note
-          </Link>
-          <Link href="/memory-map" className="rounded-[1.45rem] border border-border bg-paper px-4 py-4 text-sm font-semibold text-ink shadow-soft hover:bg-shell/60">
-            Memory
-          </Link>
-          <Link href="/memories" className="rounded-[1.45rem] border border-border bg-paper px-4 py-4 text-sm font-semibold text-ink shadow-soft hover:bg-shell/60">
-            Voice memory
-          </Link>
-          <Link href="/monthly-photos" className="rounded-[1.45rem] border border-border bg-paper px-4 py-4 text-sm font-semibold text-ink shadow-soft hover:bg-shell/60">
-            Photo
-          </Link>
-        </div>
+      <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <Card
+          title="Parent handoff card"
+          subtitle="A calm factual summary for the next caregiver. No diagnosis. No recommendations."
+        >
+          <pre className="whitespace-pre-wrap rounded-[1.4rem] bg-linen/70 p-4 font-body text-sm leading-7 text-ink/80">
+            {handoff.summary}
+          </pre>
+        </Card>
+
+        <Card title="Tonight’s care plan" subtitle="Family logistics only, written by the parents.">
+          <div className="space-y-4 text-sm leading-7 text-ink/72">
+            <p>
+              <span className="font-semibold text-ink">First shift:</span> {plan.firstShiftLabel}
+            </p>
+            <p>
+              <span className="font-semibold text-ink">Second shift:</span> {plan.secondShiftLabel}
+            </p>
+            <ul className="space-y-2">
+              {plan.shiftSummary.map((item) => (
+                <li key={item} className="rounded-[1.2rem] bg-linen/65 px-4 py-3">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p>
+              <span className="font-semibold text-ink">Soothing preferences:</span> {plan.soothingText}
+            </p>
+          </div>
+        </Card>
+      </section>
+
+      <section className="grid gap-6 md:grid-cols-3">
+        <Card title={HOMEPAGE_ACTIONS_TITLE}>
+          <ul className="space-y-3 text-sm leading-7 text-ink/72">
+            <li>Track a feed, diaper, sleep, or quick note without opening extra tools</li>
+            <li>Hand off the night with facts instead of retelling everything from memory</li>
+            <li>Ask for relief before the resentment and confusion build up</li>
+            <li>Save one tiny memory before it disappears into the blur</li>
+          </ul>
+        </Card>
+        <Card title="Hand off without explaining everything">
+          <p className="text-sm leading-7 text-ink/72">
+            BabyBrief keeps the factual care timeline ready for the next caregiver so the handoff can start with clarity, not reconstruction.
+          </p>
+        </Card>
+        <Card title="Ask for relief before you hit your limit">
+          <p className="text-sm leading-7 text-ink/72">
+            Takeover requests give tired parents a calm way to say “I need a break” and send the recent facts with it.
+          </p>
+        </Card>
+        <Card title="See what happened while you slept">
+          <p className="text-sm leading-7 text-ink/72">
+            Overnight feeds, diapers, sleep, notes, and temperature entries can roll into a clean recap when the other parent wakes up.
+          </p>
+        </Card>
+        <Card title="Track the invisible work too">
+          <p className="text-sm leading-7 text-ink/72">
+            Bottles, laundry, restocks, paperwork, and the unseen admin load are all part of newborn care, and BabyBrief keeps them visible.
+          </p>
+        </Card>
+        <Card title="Prep for the pediatrician in one tap">
+          <p className="text-sm leading-7 text-ink/72">
+            Summaries, drafted questions, and message starters stay grounded in parent-entered facts so visits feel more organized.
+          </p>
+        </Card>
+        <Card title="Save the tiny moments you do not want to forget">
+          <p className="text-sm leading-7 text-ink/72">
+            Emotional Moments gives exhausted parents one place to keep the sweet, funny, hard, and meaningful pieces of the newborn stage.
+          </p>
+        </Card>
+        <Card title="What BabyBrief is for">
+          <ul className="space-y-3 text-sm leading-7 text-ink/72">
+            <li>Shared newborn care logging for two exhausted parents</li>
+            <li>Night-care coordination, shift plans, and takeover requests</li>
+            <li>Invisible work, baby admin, and support-circle organization</li>
+            <li>Pediatrician-ready summaries, questions, and message drafts</li>
+          </ul>
+        </Card>
+        <Card title="What BabyBrief will not do">
+          <ul className="space-y-3 text-sm leading-7 text-ink/72">
+            <li>No diagnosis or treatment guidance</li>
+            <li>No medication dosing or medicine suggestions</li>
+            <li>No medical decision-making</li>
+            <li>No reassurance that replaces urgent care</li>
+          </ul>
+        </Card>
+        <Card title="Private beta">
+          <p className="text-sm leading-7 text-ink/72">
+            Start with the newborn operations core now. Coordination, handoffs, admin organization, and pediatrician-prep flows are live in private beta, and payments are not connected yet.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <ButtonLink href="/pricing">View pricing</ButtonLink>
+            <ButtonLink href="/login" variant="secondary">
+              Create account
+            </ButtonLink>
+          </div>
+        </Card>
+      </section>
+
+      <Card title="Private by design">
+        <ul className="grid gap-3 text-sm leading-7 text-ink/72 sm:grid-cols-2">
+          <li className="rounded-[1.2rem] bg-linen/65 px-4 py-3">No ads</li>
+          <li className="rounded-[1.2rem] bg-linen/65 px-4 py-3">No selling baby data</li>
+          <li className="rounded-[1.2rem] bg-linen/65 px-4 py-3">No medical advice</li>
+          <li className="rounded-[1.2rem] bg-linen/65 px-4 py-3">You control exports and deletion</li>
+        </ul>
       </Card>
 
-      <Card title="Legal note" subtitle="A simple boundary for what Baby Daybook is for">
-        <p className="text-sm leading-7 text-ink/78">{getRoutineTrackingNote()}</p>
+      <MedicalSafetyNotice />
+
+      <Card title={`${demoBaby.name}'s dashboard`} subtitle="The private beta opens straight into the shared care view after setup.">
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href="/track">Track care</ButtonLink>
+          <ButtonLink href="/night" variant="secondary">
+            Open night mode
+          </ButtonLink>
+          <ButtonLink href="/visit-prep" variant="secondary">
+            Visit prep
+          </ButtonLink>
+        </div>
       </Card>
     </div>
   );

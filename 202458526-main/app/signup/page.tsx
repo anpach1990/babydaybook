@@ -20,32 +20,30 @@ export default function SignupPage() {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     signup({ name, email, password });
-    router.push("/settings#account");
+    router.push("/onboarding");
   }
 
   return (
     <div className="space-y-6 fade-in-up">
-      <section className="grid items-center gap-5 lg:grid-cols-[1.02fr_0.98fr]">
+      <section className="grid items-center gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="flex justify-center lg:justify-start">
+          <PagePhotoCard {...pageImages.signup} className="w-full max-w-[18rem]" />
+        </div>
         <div className="rounded-soft border border-white/70 bg-paper/92 px-5 py-6 shadow-card sm:px-7">
           <div className="space-y-4">
-            <Badge label="Sign up" tone="soft" />
+            <Badge label="Gentle start" tone="soft" />
             <SectionHeading
-              title="Create a private Baby Daybook account for your family."
-              description="A personal account helps keep your baby’s logs, letters, photos, and memories safely tied to you."
+              title="Create a private BabyBrief account."
+              description="Create an account to keep your baby’s logs, photos, letters, and memories private to you."
             />
           </div>
         </div>
-        <div className="flex justify-center lg:justify-end">
-          <PagePhotoCard {...pageImages.signup} className="w-full max-w-[19rem]" />
-        </div>
       </section>
 
-      <Card title="Create your account" subtitle="Private by default, warm by design">
-        <p className="mb-4 text-sm leading-7 text-ink/72">
-          Create an account to keep your baby&apos;s logs, photos, letters, and memories private to you.
-        </p>
+      <Card title="Create account" subtitle="Private beta accounts stay local until cloud sync is connected.">
         <form onSubmit={onSubmit} className="space-y-4">
           <input
+            type="text"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Your name"
@@ -68,7 +66,7 @@ export default function SignupPage() {
             className="w-full rounded-[1.35rem] border border-border bg-paper px-4 py-3 text-sm shadow-sm"
           />
           <button className="w-full rounded-full bg-ink px-4 py-3 text-sm font-semibold text-paper shadow-soft">
-            Create account
+            Sign up
           </button>
         </form>
         <p className="mt-4 text-sm text-ink/68">
@@ -81,3 +79,4 @@ export default function SignupPage() {
     </div>
   );
 }
+

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const corePages = [
   { href: "/patterns", label: "Today’s rhythm" },
-  { href: "/track", label: "Quick log" },
+  { href: "/track", label: "Quick track" },
   { href: "/reminders", label: "Gentle reminders" },
   { href: "/assistant", label: "Supportive assistant" },
   { href: "/settings", label: "Settings" },

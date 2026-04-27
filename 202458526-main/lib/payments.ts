@@ -1,12 +1,56 @@
-export const PAYPAL_NOT_CONNECTED_MESSAGE =
-  "PayPal payments are not connected yet. Baby Daybook is currently in private beta, so no payment details are needed yet.";
+import Stripe from "stripe";
+import { PRICING_COPY, SubscriptionPlan } from "@/lib/subscription";
 
-export const PREMIUM_PLANNED_MESSAGE =
-  "This will be part of Baby Daybook Premium. Baby Daybook is in private beta now, and payments will be added later at $5/month.";
+export const STRIPE_NOT_CONNECTED_MESSAGE =
+  "Stripe payments are not connected yet. BabyBrief is currently in private beta.";
 
-// TODO(payments): configure a real PayPal Business account for Baby Daybook billing.
-// TODO(payments): add the PayPal subscription plan id and client id through secure env vars.
-// TODO(payments): integrate PayPal checkout only after production account verification is complete.
-// TODO(payments): add webhook handling to confirm subscription status changes securely on the server.
-// TODO(payments): link subscription status to the authenticated user account on the server.
-// TODO(payments): protect Premium-only features once payments are active and verified.
+export const PLUS_FEATURE_PROMPT =
+  "This is part of BabyBrief Plus. Start the 3-day free trial to unlock the full newborn operations system after launch.";
+
+export const FREE_PLAN_BILLING_TEXT = "Free forever. No trial because the Free plan is already free.";
+export const PLUS_MONTHLY_BILLING_TEXT = PRICING_COPY.plusMonthly.trial;
+export const PLUS_ANNUAL_BILLING_TEXT = PRICING_COPY.plusAnnual.trial;
+
+export function getAppUrl() {
+  return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+}
+
+export function isStripeConfigured() {
+  return Boolean(
+    process.env.STRIPE_SECRET_KEY &&
+      process.env.STRIPE_PRICE_PLUS_MONTHLY &&
+      process.env.STRIPE_PRICE_PLUS_ANNUAL &&
+      process.env.NEXT_PUBLIC_APP_URL
+  );
+}
+
+let stripeClient: Stripe | null = null;
+
+export function getStripeServerClient() {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error("Stripe is not configured.");
+  }
+  if (!stripeClient) {
+    stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2026-04-22.dahlia"
+    });
+  }
+  return stripeClient;
+}
+
+export function getStripePriceId(plan: SubscriptionPlan) {
+  if (plan === "PLUS_MONTHLY") return process.env.STRIPE_PRICE_PLUS_MONTHLY || "";
+  if (plan === "PLUS_ANNUAL") return process.env.STRIPE_PRICE_PLUS_ANNUAL || "";
+  return "";
+}
+
+export function getCheckoutBillingText(plan: SubscriptionPlan) {
+  if (plan === "PLUS_MONTHLY") return PLUS_MONTHLY_BILLING_TEXT;
+  if (plan === "PLUS_ANNUAL") return PLUS_ANNUAL_BILLING_TEXT;
+  return FREE_PLAN_BILLING_TEXT;
+}
+
+// TODO(stripe): store the Stripe customer id on the authenticated user record in PostgreSQL.
+// TODO(stripe): store the Stripe subscription id, price id, plan, status, trial end, and current period end on the server.
+// TODO(stripe): when real auth is connected, never trust a client-sent user id. Use the authenticated session user on the server.
+// TODO(stripe): after billing goes live, use the stored subscription status to enforce Plus-only access consistently across server and client routes.

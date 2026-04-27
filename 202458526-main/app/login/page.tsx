@@ -19,7 +19,7 @@ export default function LoginPage() {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     login({ email, password });
-    router.push("/settings#account");
+    router.push("/dashboard");
   }
 
   return (
@@ -30,19 +30,16 @@ export default function LoginPage() {
         </div>
         <div className="rounded-soft border border-white/70 bg-paper/92 px-5 py-6 shadow-card sm:px-7">
           <div className="space-y-4">
-            <Badge label="Login" tone="soft" />
+            <Badge label="Private welcome" tone="soft" />
             <SectionHeading
-              title="Log in to keep Baby Daybook private to your family."
-              description="Create an account to safely save your baby’s logs, photos, letters, and memories across devices."
+              title="Log in to keep your family’s BabyBrief private."
+              description="Create an account to keep your baby’s logs, photos, letters, and memories private to you."
             />
           </div>
         </div>
       </section>
 
-      <Card title="Welcome back" subtitle="A calm sign-in flow for your private account">
-        <p className="mb-4 text-sm leading-7 text-ink/72">
-          Create an account to keep your baby&apos;s logs, photos, letters, and memories private to you.
-        </p>
+      <Card title="Welcome back" subtitle="Demo auth now, real secure sessions next.">
         <form onSubmit={onSubmit} className="space-y-4">
           <input
             type="email"
@@ -74,3 +71,4 @@ export default function LoginPage() {
     </div>
   );
 }
+
